@@ -28,7 +28,7 @@ export type LabItem = {
   experiments: { name: string; desc: string }[];
 };
 
-export type FormFieldType = 'text' | 'email' | 'phone' | 'file';
+export type FormFieldType = 'text' | 'textarea' | 'email' | 'phone' | 'file' | 'dropdown';
 
 export type FormField = {
   id: string;
@@ -36,10 +36,12 @@ export type FormField = {
   label: string;
   required: boolean;
   allowedFileTypes?: string[];
+  options?: string[]; // For dropdown
 };
 
-export type VolunteerEvent = {
+export type FormSchema = {
   id: string;
+  category: 'volunteer' | 'internship' | 'vacancy';
   name: string;
   date: string;
   description: string;
@@ -57,19 +59,20 @@ export type SiteData = {
   portfolioData: PortfolioData;
   pressData: PressItem[];
   labData: LabItem[];
-  volunteerEvents: VolunteerEvent[];
+  formSchemas: FormSchema[];
   volunteerFormConfig: VolunteerFormConfig;
-  vacancies: VolunteerEvent[];
   vacanciesFormConfig: VolunteerFormConfig;
-  internships: VolunteerEvent[];
   internshipsFormConfig: VolunteerFormConfig;
   contact: {
     email: string;
+    phone: string;
+    address: string;
     instagram: string;
     linkedin: string;
     website: string;
     telegram: string;
     whatsapp: string;
+    formspreeId: string;
   };
   setTheme: (theme: 'dark' | 'light') => void;
   updateTranslations: (lang: string, key: string, value: string) => void;
@@ -80,17 +83,11 @@ export type SiteData = {
   addPress: (item: PressItem) => void;
   removePress: (index: number) => void;
   updateContact: (key: string, value: string) => void;
-  addVolunteerEvent: (event: VolunteerEvent) => void;
-  updateVolunteerEvent: (id: string, event: VolunteerEvent) => void;
-  removeVolunteerEvent: (id: string) => void;
+  addFormSchema: (schema: FormSchema) => void;
+  updateFormSchema: (id: string, schema: FormSchema) => void;
+  removeFormSchema: (id: string) => void;
   updateVolunteerFormConfig: (config: VolunteerFormConfig) => void;
-  addVacancy: (event: VolunteerEvent) => void;
-  updateVacancy: (id: string, event: VolunteerEvent) => void;
-  removeVacancy: (id: string) => void;
   updateVacanciesFormConfig: (config: VolunteerFormConfig) => void;
-  addInternship: (event: VolunteerEvent) => void;
-  updateInternship: (id: string, event: VolunteerEvent) => void;
-  removeInternship: (id: string) => void;
   updateInternshipsFormConfig: (config: VolunteerFormConfig) => void;
   reset: () => void;
 };
@@ -382,11 +379,14 @@ const defaultPortfolioData: PortfolioData = {
 
 const defaultContact = {
   email: 'coyoraofficial@gmail.com',
+  phone: '+994552739521',
+  address: 'Baku, Azerbaijan',
   instagram: 'https://www.instagram.com/_romagabibov_/',
   linkedin: 'https://www.linkedin.com/in/ramazanhabibov/',
   website: 'https://coyoraoriginal.tilda.ws/',
   telegram: 'https://t.me/Romagabibov',
-  whatsapp: 'http://wa.me/994552739521'
+  whatsapp: 'http://wa.me/994552739521',
+  formspreeId: ''
 };
 
 const defaultPressData: PressItem[] = [
@@ -451,11 +451,9 @@ export const useSiteStore = create<SiteData>()(
       portfolioData: defaultPortfolioData,
       pressData: defaultPressData,
       labData: defaultLabData,
-      volunteerEvents: [],
+      formSchemas: [],
       volunteerFormConfig: defaultVolunteerFormConfig,
-      vacancies: [],
       vacanciesFormConfig: defaultVacanciesFormConfig,
-      internships: [],
       internshipsFormConfig: defaultInternshipsFormConfig,
       contact: defaultContact,
       setTheme: (theme) => set({ theme }),
@@ -500,34 +498,26 @@ export const useSiteStore = create<SiteData>()(
       updateContact: (key, value) => set((state) => ({
         contact: { ...state.contact, [key]: value }
       })),
-      addVolunteerEvent: (event) => set((state) => ({
-        volunteerEvents: [...state.volunteerEvents, event]
+      addFormSchema: (schema) => set((state) => ({
+        formSchemas: [...state.formSchemas, schema]
       })),
-      updateVolunteerEvent: (id, event) => set((state) => ({
-        volunteerEvents: state.volunteerEvents.map(e => e.id === id ? event : e)
+      updateFormSchema: (id, schema) => set((state) => ({
+        formSchemas: state.formSchemas.map(s => s.id === id ? schema : s)
       })),
-      removeVolunteerEvent: (id) => set((state) => ({
-        volunteerEvents: state.volunteerEvents.filter(e => e.id !== id)
+      removeFormSchema: (id) => set((state) => ({
+        formSchemas: state.formSchemas.filter(s => s.id !== id)
       })),
       updateVolunteerFormConfig: (config) => set({ volunteerFormConfig: config }),
-      addVacancy: (event) => set((state) => ({ vacancies: [...state.vacancies, event] })),
-      updateVacancy: (id, event) => set((state) => ({ vacancies: state.vacancies.map(e => e.id === id ? event : e) })),
-      removeVacancy: (id) => set((state) => ({ vacancies: state.vacancies.filter(e => e.id !== id) })),
       updateVacanciesFormConfig: (config) => set({ vacanciesFormConfig: config }),
-      addInternship: (event) => set((state) => ({ internships: [...state.internships, event] })),
-      updateInternship: (id, event) => set((state) => ({ internships: state.internships.map(e => e.id === id ? event : e) })),
-      removeInternship: (id) => set((state) => ({ internships: state.internships.filter(e => e.id !== id) })),
       updateInternshipsFormConfig: (config) => set({ internshipsFormConfig: config }),
       reset: () => set({
         translations: defaultTranslations,
         portfolioData: defaultPortfolioData,
         pressData: defaultPressData,
         labData: defaultLabData,
-        volunteerEvents: [],
+        formSchemas: [],
         volunteerFormConfig: defaultVolunteerFormConfig,
-        vacancies: [],
         vacanciesFormConfig: defaultVacanciesFormConfig,
-        internships: [],
         internshipsFormConfig: defaultInternshipsFormConfig,
         contact: defaultContact
       })

@@ -7,16 +7,15 @@ import { VolunteerForm } from './VolunteerForm';
 export function OpportunityModal({ onClose, lang, type }: { onClose: () => void, lang: string, type: 'volunteer' | 'vacancy' | 'internship' }) {
   const store = useSiteStore();
   
-  let config, events;
+  let config;
+  const events = store.formSchemas.filter(s => s.category === type);
+  
   if (type === 'volunteer') {
     config = store.volunteerFormConfig;
-    events = store.volunteerEvents;
   } else if (type === 'vacancy') {
     config = store.vacanciesFormConfig;
-    events = store.vacancies;
   } else {
     config = store.internshipsFormConfig;
-    events = store.internships;
   }
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);

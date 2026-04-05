@@ -1,9 +1,9 @@
 import React from 'react';
-import { Save, Trash2, Plus, X } from 'lucide-react';
-import { VolunteerEvent, FormField, FormFieldType } from '../store';
+import { Save, Trash2, Plus, X, Link as LinkIcon } from 'lucide-react';
+import { FormSchema, FormField, FormFieldType } from '../store';
 
 interface EventEditorProps {
-  event: VolunteerEvent;
+  event: FormSchema;
   onUpdate: (id: string, field: string, value: any) => void;
   onSave: (id: string) => void;
   onDelete: (id: string) => void;
@@ -11,7 +11,7 @@ interface EventEditorProps {
 
 const FILE_TYPES = ['jpeg', 'jpg', 'pdf', 'png', 'raw', 'cr2', 'mp4', 'mp3'];
 
-export function EventEditor({ event, onUpdate, onSave, onDelete }: EventEditorProps) {
+export const EventEditor: React.FC<EventEditorProps> = ({ event, onUpdate, onSave, onDelete }) => {
   const handleAddField = () => {
     const newField: FormField = {
       id: Math.random().toString(36).substring(2, 9),
@@ -50,35 +50,65 @@ export function EventEditor({ event, onUpdate, onSave, onDelete }: EventEditorPr
     <div className="border border-[var(--color-border)] rounded-lg p-4 bg-[var(--color-surface)]">
       <div className="flex justify-between items-start mb-4">
         <div className="flex-1 mr-4 space-y-3">
-          <div>
+          <div className="flex justify-between items-center">
             <label className="text-xs font-mono text-[var(--color-muted)] block mb-1">Event Name</label>
-            <input 
-              type="text"
-              value={event.name}
-              onChange={(e) => onUpdate(event.id, 'name', e.target.value)}
-              className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm"
-            />
+            <button 
+              onClick={() => {
+                const url = `${window.location.origin}/apply/${event.category}/${event.id}`;
+                navigator.clipboard.writeText(url);
+                alert('Shareable link copied to clipboard!');
+              }}
+              className="flex items-center gap-1 text-xs text-[#fe0000] hover:underline"
+            >
+              <LinkIcon size={12} /> Copy Link
+            </button>
           </div>
-          <div>
-            <label className="text-xs font-mono text-[var(--color-muted)] block mb-1">Date / Time</label>
-            <input 
-              type="text"
-              value={event.date}
-              onChange={(e) => onUpdate(event.id, 'date', e.target.value)}
-              className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-mono text-[var(--color-muted)] block mb-1">Description</label>
-            <textarea 
-              value={event.description}
-              onChange={(e) => onUpdate(event.id, 'description', e.target.value)}
-              className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm min-h-[80px]"
-            />
-          </div>
+          <input 
+            type="text"
+            value={event.name}
+            onChange={(e) => onUpdate(event.id, 'name', e.target.value)}
+            className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm"
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <button 
+            onClick={() => onSave(event.id)}
+            className="text-green-500 hover:text-green-700 p-2"
+            title="Save Event"
+          >
+            <Save size={18} />
+          </button>
+          <button 
+            onClick={() => onDelete(event.id)}
+            className="text-red-500 hover:text-red-700 p-2"
+            title="Delete Event"
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
+      </div>
+      
+      <div className="space-y-3">
+        <div>
+          <label className="text-xs font-mono text-[var(--color-muted)] block mb-1">Date / Time</label>
+          <input 
+            type="text"
+            value={event.date}
+            onChange={(e) => onUpdate(event.id, 'date', e.target.value)}
+            className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-mono text-[var(--color-muted)] block mb-1">Description</label>
+          <textarea 
+            value={event.description}
+            onChange={(e) => onUpdate(event.id, 'description', e.target.value)}
+            className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm min-h-[80px]"
+          />
+        </div>
 
-          {/* Dynamic Fields Section */}
-          <div className="pt-4 border-t border-[var(--color-border)]">
+        {/* Dynamic Fields Section */}
+        <div className="pt-4 border-t border-[var(--color-border)]">
             <div className="flex justify-between items-center mb-2">
               <label className="text-xs font-mono text-[var(--color-muted)] block">Form Questions</label>
               <button 
@@ -108,9 +138,11 @@ export function EventEditor({ event, onUpdate, onSave, onDelete }: EventEditorPr
                           className="bg-transparent border border-[var(--color-border)] rounded p-1.5 text-xs"
                         >
                           <option value="text">Text (Open Answer)</option>
+                          <option value="textarea">Textarea (Long Answer)</option>
                           <option value="email">Email</option>
                           <option value="phone">Phone</option>
                           <option value="file">File Upload</option>
+                          <option value="dropdown">Dropdown</option>
                         </select>
                         <label className="flex items-center gap-1 text-xs">
                           <input 
@@ -130,6 +162,19 @@ export function EventEditor({ event, onUpdate, onSave, onDelete }: EventEditorPr
                     </button>
                   </div>
                   
+                  {field.type === 'dropdown' && (
+                    <div className="mt-2 pt-2 border-t border-[var(--color-border)]">
+                      <span className="text-xs text-[var(--color-muted)] block mb-1">Dropdown Options (comma separated):</span>
+                      <input 
+                        type="text"
+                        value={(field.options || []).join(', ')}
+                        onChange={(e) => handleUpdateField(field.id, 'options', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                        placeholder="Option 1, Option 2, Option 3"
+                        className="w-full bg-transparent border border-[var(--color-border)] rounded p-1.5 text-sm"
+                      />
+                    </div>
+                  )}
+
                   {field.type === 'file' && (
                     <div className="mt-2 pt-2 border-t border-[var(--color-border)]">
                       <span className="text-xs text-[var(--color-muted)] block mb-1">Allowed File Types:</span>
@@ -155,23 +200,6 @@ export function EventEditor({ event, onUpdate, onSave, onDelete }: EventEditorPr
             </div>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <button 
-            onClick={() => onSave(event.id)}
-            className="text-green-500 hover:text-green-700 p-2"
-            title="Save Event"
-          >
-            <Save size={18} />
-          </button>
-          <button 
-            onClick={() => onDelete(event.id)}
-            className="text-red-500 hover:text-red-700 p-2"
-            title="Delete Event"
-          >
-            <Trash2 size={18} />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

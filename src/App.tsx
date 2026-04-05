@@ -65,8 +65,9 @@ const SocialLink = ({ icon, href, label }: { icon: React.ReactNode, href: string
 import { OpportunityModal } from './components/OpportunityModal';
 import { Toast } from './components/Toast';
 import { useLocation, useNavigate, Routes, Route } from 'react-router-dom';
+import { StandaloneForm } from './components/StandaloneForm';
 
-export default function App() {
+function MainApp() {
   const location = useLocation();
   const navigate = useNavigate();
   
@@ -124,9 +125,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
 
-    const q = query(collection(db, 'volunteerEvents'), orderBy('createdAt', 'desc'));
-    const qVacancies = query(collection(db, 'vacancies'), orderBy('createdAt', 'desc'));
-    const qInternships = query(collection(db, 'internships'), orderBy('createdAt', 'desc'));
+    const qFormSchemas = query(collection(db, 'formSchemas'), orderBy('createdAt', 'desc'));
 
     const unsubscribeTranslations = onSnapshot(doc(db, 'settings', 'translations'), (docSnap) => {
       if (docSnap.exists()) {
@@ -158,45 +157,17 @@ export default function App() {
       }
     });
 
-    const unsubscribeEvents = onSnapshot(q, (snapshot) => {
-      const events = snapshot.docs.map(doc => ({
+    const unsubscribeFormSchemas = onSnapshot(qFormSchemas, (snapshot) => {
+      const schemas = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as any[];
-      useSiteStore.setState({ volunteerEvents: events });
+      useSiteStore.setState({ formSchemas: schemas });
     }, (error) => {
       try {
-        handleFirestoreError(error, OperationType.GET, 'volunteerEvents');
+        handleFirestoreError(error, OperationType.GET, 'formSchemas');
       } catch (e) {
-        console.error("Failed to fetch volunteer events:", e);
-      }
-    });
-
-    const unsubscribeVacancies = onSnapshot(qVacancies, (snapshot) => {
-      const events = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as any[];
-      useSiteStore.setState({ vacancies: events });
-    }, (error) => {
-      try {
-        handleFirestoreError(error, OperationType.GET, 'vacancies');
-      } catch (e) {
-        console.error("Failed to fetch vacancies:", e);
-      }
-    });
-
-    const unsubscribeInternships = onSnapshot(qInternships, (snapshot) => {
-      const events = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as any[];
-      useSiteStore.setState({ internships: events });
-    }, (error) => {
-      try {
-        handleFirestoreError(error, OperationType.GET, 'internships');
-      } catch (e) {
-        console.error("Failed to fetch internships:", e);
+        console.error("Failed to fetch form schemas:", e);
       }
     });
 
@@ -220,9 +191,7 @@ export default function App() {
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      unsubscribeEvents();
-      unsubscribeVacancies();
-      unsubscribeInternships();
+      unsubscribeFormSchemas();
       unsubscribeFormConfig();
       unsubscribeVacanciesFormConfig();
       unsubscribeInternshipsFormConfig();
@@ -354,7 +323,7 @@ export default function App() {
               playsInline 
               className="w-full h-full object-cover opacity-30 grayscale"
             >
-              <source src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" type="video/mp4" />
+              <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" type="video/mp4" />
             </video>
           </div>
 
@@ -586,6 +555,12 @@ export default function App() {
             <h3 className="font-head text-4xl md:text-6xl uppercase mb-12 max-w-3xl leading-tight text-[var(--color-text)]">
               {t.lets_talk}
             </h3>
+
+            <div className="flex flex-col md:flex-row gap-8 mb-16 font-mono text-xs tracking-widest text-[var(--color-muted)]">
+              <a href={`tel:${contact.phone}`} className="hover:text-[#fe0000] transition-colors">{contact.phone}</a>
+              <span className="hidden md:inline text-[#fe0000]">/</span>
+              <span className="uppercase">{contact.address}</span>
+            </div>
             
             <a 
               href={`mailto:${contact.email}`} 
@@ -596,27 +571,15 @@ export default function App() {
             </a>
 
             {/* Contact Form */}
-            <form onSubmit={handleContactSubmit} className="w-full max-w-2xl text-left mb-24 flex flex-col gap-6">
+            <form action={`https://formspree.io/f/${contact.formspreeId}`} method="POST" className="w-full max-w-2xl text-left mb-24 flex flex-col gap-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <input type="text" name="name" placeholder={t.name} required className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors text-[var(--color-text)] placeholder:text-[var(--color-muted)]" />
-                <input type="text" name="company" placeholder={t.company} className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors text-[var(--color-text)] placeholder:text-[var(--color-muted)]" />
+                <input type="email" name="email" placeholder="Email" required className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors text-[var(--color-text)] placeholder:text-[var(--color-muted)]" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <select name="project_type" className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors appearance-none text-[var(--color-text)]">
-                  <option value="" className="text-[var(--color-muted)]">{t.project_type}</option>
-                  <option value="fashion" className="text-[var(--color-bg)] bg-[var(--color-text)]">{translate('FASHION')}</option>
-                  <option value="event" className="text-[var(--color-bg)] bg-[var(--color-text)]">{translate('EVENT')}</option>
-                  <option value="web" className="text-[var(--color-bg)] bg-[var(--color-text)]">{translate('WEB')}</option>
-                  <option value="graphic" className="text-[var(--color-bg)] bg-[var(--color-text)]">{translate('GRAPHIC')}</option>
-                </select>
-                <select name="budget" className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors appearance-none text-[var(--color-text)]">
-                  <option value="" className="text-[var(--color-muted)]">{t.budget}</option>
-                  <option value="small" className="text-[var(--color-bg)] bg-[var(--color-text)]">&lt; $5k</option>
-                  <option value="medium" className="text-[var(--color-bg)] bg-[var(--color-text)]">$5k - $15k</option>
-                  <option value="large" className="text-[var(--color-bg)] bg-[var(--color-text)]">&gt; $15k</option>
-                </select>
+              <div className="grid grid-cols-1 gap-6">
+                <input type="tel" name="phone" placeholder="Phone" required className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors text-[var(--color-text)] placeholder:text-[var(--color-muted)]" />
               </div>
-              <textarea name="message" placeholder={t.message} required rows={4} className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors resize-none text-[var(--color-text)] placeholder:text-[var(--color-muted)]" />
+              <textarea name="message" placeholder="Project Description" required rows={4} className="bg-transparent border-b border-[var(--color-border)] py-4 font-mono text-xs tracking-widest focus:outline-none focus:border-[#fe0000] transition-colors resize-none text-[var(--color-text)] placeholder:text-[var(--color-muted)]" />
               <button type="submit" className="self-start px-8 py-4 bg-[#fe0000] text-white font-mono text-xs tracking-[0.2em] uppercase hover:bg-[var(--color-text)] hover:text-[var(--color-bg)] transition-colors duration-500">
                 {t.send_inquiry}
               </button>
@@ -1013,5 +976,14 @@ export default function App() {
         )}
       </AnimatePresence>
     </motion.div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/apply/:type/:schemaId" element={<StandaloneForm />} />
+      <Route path="*" element={<MainApp />} />
+    </Routes>
   );
 }

@@ -69,35 +69,45 @@ export function VolunteerForm({ eventId, eventName, type, fields, onSuccess, lan
       question: translate('What is your full name?'),
       type: 'text',
       required: true,
-      placeholder: 'John Doe'
+      placeholder: 'John Doe',
+      allowedFileTypes: undefined,
+      options: undefined
     },
     {
       id: 'email',
       question: translate('What is your email address?'),
       type: 'email',
       required: true,
-      placeholder: 'john@example.com'
+      placeholder: 'john@example.com',
+      allowedFileTypes: undefined,
+      options: undefined
     },
     {
       id: 'phone',
       question: translate('What is your phone number?'),
       type: 'tel',
       required: true,
-      placeholder: '+1 234 567 8900'
+      placeholder: '+1 234 567 8900',
+      allowedFileTypes: undefined,
+      options: undefined
     },
     {
       id: 'motivation',
       question: translate('Why do you want to volunteer with us?'),
       type: 'textarea',
       required: true,
-      placeholder: translate('Tell us about your motivation...')
+      placeholder: translate('Tell us about your motivation...'),
+      allowedFileTypes: undefined,
+      options: undefined
     },
     {
       id: 'photo',
       question: translate('Please upload a photo of yourself'),
       type: 'file',
       required: true,
-      placeholder: ''
+      placeholder: '',
+      allowedFileTypes: undefined,
+      options: undefined
     }
   ];
 
@@ -108,11 +118,36 @@ export function VolunteerForm({ eventId, eventName, type, fields, onSuccess, lan
         type: f.type,
         required: f.required,
         allowedFileTypes: f.allowedFileTypes,
+        options: f.options,
         placeholder: ''
       }))
     : defaultSteps;
 
   const handleNext = () => {
+    const currentStepData = formSteps[step];
+    const value = formData[currentStepData.id];
+
+    if (currentStepData.required && (!value || (typeof value === 'string' && value.trim() === ''))) {
+      showToast(translate('This field is required.'));
+      return;
+    }
+
+    if (currentStepData.type === 'email' && value) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(value)) {
+        showToast(translate('Please enter a valid email address.'));
+        return;
+      }
+    }
+
+    if (currentStepData.type === 'tel' && value) {
+      const phoneRegex = /^\+?[\d\s-]{10,}$/;
+      if (!phoneRegex.test(value)) {
+        showToast(translate('Please enter a valid phone number.'));
+        return;
+      }
+    }
+
     if (step < formSteps.length - 1) {
       setStep(step + 1);
     }
@@ -214,6 +249,18 @@ export function VolunteerForm({ eventId, eventName, type, fields, onSuccess, lan
                 className="w-full p-4 bg-transparent border border-[var(--color-border)] rounded-lg focus:border-[#fe0000] outline-none transition-colors min-h-[150px] resize-none"
                 autoFocus
               />
+            ) : currentStep.type === 'dropdown' ? (
+              <select
+                value={formData[currentStep.id] || ''}
+                onChange={(e) => setFormData({ ...formData, [currentStep.id]: e.target.value })}
+                className="w-full p-4 bg-transparent border border-[var(--color-border)] rounded-lg focus:border-[#fe0000] outline-none transition-colors text-lg appearance-none"
+                autoFocus
+              >
+                <option value="" disabled>Select an option</option>
+                {(currentStep.options || []).map((opt: string, idx: number) => (
+                  <option key={idx} value={opt}>{opt}</option>
+                ))}
+              </select>
             ) : currentStep.type === 'file' ? (
               <div className="w-full p-8 border-2 border-dashed border-[var(--color-border)] rounded-lg flex flex-col items-center justify-center text-center hover:border-[#fe0000] transition-colors cursor-pointer relative">
                 <input

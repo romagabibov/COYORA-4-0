@@ -116,6 +116,19 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
+    function isValidFormSchema(data) {
+      let allowedFields = ['category', 'name', 'date', 'description', 'fields', 'createdAt'];
+      
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(['category', 'name', 'date', 'createdAt']) &&
+             data.category is string && data.category in ['volunteer', 'vacancy', 'internship'] &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.date is string && data.date.size() >= 0 && data.date.size() < 50 &&
+             (!('description' in data) || (data.description is string && data.description.size() < 1000)) &&
+             (!('fields' in data) || data.fields is list) &&
+             data.createdAt is timestamp;
+    }
+
     match /volunteerApplications/{applicationId} {
       // Anyone can create a volunteer submission
       allow create: if isValidVolunteerApplication(request.resource.data);
@@ -151,6 +164,16 @@ service cloud.firestore {
       // Only admin can create, update, delete
       allow create: if isAdmin() && isValidVolunteerEvent(request.resource.data);
       allow update: if isAdmin() && isValidVolunteerEvent(request.resource.data) &&
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /formSchemas/{schemaId} {
+      // Anyone can read form schemas
+      allow read: if true;
+      // Only admin can create, update, delete
+      allow create: if isAdmin() && isValidFormSchema(request.resource.data);
+      allow update: if isAdmin() && isValidFormSchema(request.resource.data) &&
                     request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
     }

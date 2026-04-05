@@ -18,8 +18,8 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState('');
-  const { theme, setTheme, translations, updateTranslations, portfolioData, updatePortfolio, addProject, removeProject, pressData, updatePress, addPress, removePress, contact, updateContact, volunteerEvents, addVolunteerEvent, updateVolunteerEvent, removeVolunteerEvent, volunteerFormConfig, updateVolunteerFormConfig, vacancies, addVacancy, updateVacancy, removeVacancy, vacanciesFormConfig, updateVacanciesFormConfig, internships, addInternship, updateInternship, removeInternship, internshipsFormConfig, updateInternshipsFormConfig, reset } = useSiteStore();
-  const [activeTab, setActiveTab] = useState<'theme' | 'translations' | 'portfolio' | 'press' | 'contact' | 'volunteerEvents' | 'applications'>('theme');
+  const { theme, setTheme, translations, updateTranslations, portfolioData, updatePortfolio, addProject, removeProject, pressData, updatePress, addPress, removePress, contact, updateContact, formSchemas, addFormSchema, updateFormSchema, removeFormSchema, volunteerFormConfig, updateVolunteerFormConfig, vacanciesFormConfig, updateVacanciesFormConfig, internshipsFormConfig, updateInternshipsFormConfig, reset } = useSiteStore();
+  const [activeTab, setActiveTab] = useState<'theme' | 'translations' | 'portfolio' | 'press' | 'contact' | 'forms' | 'applications'>('theme');
   const [selectedLang, setSelectedLang] = useState('en');
   const [selectedCategory, setSelectedCategory] = useState<keyof PortfolioData>('fashion');
   const [newTranslationKey, setNewTranslationKey] = useState('');
@@ -53,7 +53,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('admin') === 'forms') {
       setIsOpen(true);
-      setActiveTab('volunteerEvents');
+      setActiveTab('forms');
     }
   }, []);
 
@@ -133,176 +133,61 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
     addProject(selectedCategory, { name: 'New Project', images: [] });
   };
 
-  const handleAddVolunteerEvent = async () => {
+  const handleAddFormSchema = async (category: 'volunteer' | 'internship' | 'vacancy') => {
     try {
-      await addDoc(collection(db, 'volunteerEvents'), {
-        name: 'New Event',
+      await addDoc(collection(db, 'formSchemas'), {
+        category,
+        name: `New ${category}`,
         date: 'TBD',
         description: '',
         createdAt: serverTimestamp()
       });
     } catch (err) {
       try {
-        handleFirestoreError(err, OperationType.CREATE, 'volunteerEvents');
+        handleFirestoreError(err, OperationType.CREATE, 'formSchemas');
       } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to add event");
+        setError(JSON.parse(e.message).error || `Failed to add ${category}`);
       }
     }
   };
 
-  const handleAddVacancy = async () => {
+  const handleLocalUpdateFormSchema = (id: string, field: string, value: any) => {
+    const schema = formSchemas.find(e => e.id === id);
+    if (schema) {
+      updateFormSchema(id, { ...schema, [field]: value });
+    }
+  };
+
+  const handleSaveFormSchema = async (id: string) => {
     try {
-      await addDoc(collection(db, 'vacancies'), {
-        name: 'New Vacancy',
-        date: 'TBD',
-        description: '',
-        createdAt: serverTimestamp()
+      const schema = formSchemas.find(e => e.id === id);
+      if (!schema) return;
+
+      const schemaRef = doc(db, 'formSchemas', id);
+      await updateDoc(schemaRef, {
+        name: schema.name,
+        date: schema.date,
+        description: schema.description,
+        fields: schema.fields || []
       });
+      showToast('Form saved successfully!');
     } catch (err) {
       try {
-        handleFirestoreError(err, OperationType.CREATE, 'vacancies');
+        handleFirestoreError(err, OperationType.UPDATE, `formSchemas/${id}`);
       } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to add vacancy");
+        setError(JSON.parse(e.message).error || "Failed to update form");
       }
     }
   };
 
-  const handleAddInternship = async () => {
+  const handleDeleteFormSchema = async (id: string) => {
     try {
-      await addDoc(collection(db, 'internships'), {
-        name: 'New Internship',
-        date: 'TBD',
-        description: '',
-        createdAt: serverTimestamp()
-      });
+      await deleteDoc(doc(db, 'formSchemas', id));
     } catch (err) {
       try {
-        handleFirestoreError(err, OperationType.CREATE, 'internships');
+        handleFirestoreError(err, OperationType.DELETE, `formSchemas/${id}`);
       } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to add internship");
-      }
-    }
-  };
-
-  const handleLocalUpdate = (id: string, field: string, value: string) => {
-    const event = volunteerEvents.find(e => e.id === id);
-    if (event) {
-      updateVolunteerEvent(id, { ...event, [field]: value });
-    }
-  };
-
-  const handleLocalUpdateVacancy = (id: string, field: string, value: string) => {
-    const event = vacancies.find(e => e.id === id);
-    if (event) {
-      updateVacancy(id, { ...event, [field]: value });
-    }
-  };
-
-  const handleLocalUpdateInternship = (id: string, field: string, value: string) => {
-    const event = internships.find(e => e.id === id);
-    if (event) {
-      updateInternship(id, { ...event, [field]: value });
-    }
-  };
-
-  const handleSaveVolunteerEvent = async (id: string) => {
-    try {
-      const event = volunteerEvents.find(e => e.id === id);
-      if (!event) return;
-
-      const eventRef = doc(db, 'volunteerEvents', id);
-      await updateDoc(eventRef, {
-        name: event.name,
-        date: event.date,
-        description: event.description,
-        fields: event.fields || []
-      });
-      showToast('Event saved successfully!');
-    } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.UPDATE, `volunteerEvents/${id}`);
-      } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to update event");
-      }
-    }
-  };
-
-  const handleSaveVacancy = async (id: string) => {
-    try {
-      const event = vacancies.find(e => e.id === id);
-      if (!event) return;
-
-      const eventRef = doc(db, 'vacancies', id);
-      await updateDoc(eventRef, {
-        name: event.name,
-        date: event.date,
-        description: event.description,
-        fields: event.fields || []
-      });
-      showToast('Vacancy saved successfully!');
-    } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.UPDATE, `vacancies/${id}`);
-      } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to update vacancy");
-      }
-    }
-  };
-
-  const handleSaveInternship = async (id: string) => {
-    try {
-      const event = internships.find(e => e.id === id);
-      if (!event) return;
-
-      const eventRef = doc(db, 'internships', id);
-      await updateDoc(eventRef, {
-        name: event.name,
-        date: event.date,
-        description: event.description,
-        fields: event.fields || []
-      });
-      showToast('Internship saved successfully!');
-    } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.UPDATE, `internships/${id}`);
-      } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to update internship");
-      }
-    }
-  };
-
-  const handleDeleteVolunteerEvent = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'volunteerEvents', id));
-    } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.DELETE, `volunteerEvents/${id}`);
-      } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to delete event");
-      }
-    }
-  };
-
-  const handleDeleteVacancy = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'vacancies', id));
-    } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.DELETE, `vacancies/${id}`);
-      } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to delete vacancy");
-      }
-    }
-  };
-
-  const handleDeleteInternship = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'internships', id));
-    } catch (err) {
-      try {
-        handleFirestoreError(err, OperationType.DELETE, `internships/${id}`);
-      } catch (e: any) {
-        setError(JSON.parse(e.message).error || "Failed to delete internship");
+        setError(JSON.parse(e.message).error || "Failed to delete form");
       }
     }
   };
@@ -414,11 +299,12 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                   {isAdmin && (
                     <>
                       <button onClick={() => setActiveTab('theme')} className={`text-left px-4 py-2 rounded ${activeTab === 'theme' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Theme</button>
+                      <button onClick={() => setActiveTab('capabilities')} className={`text-left px-4 py-2 rounded ${activeTab === 'capabilities' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Core Capabilities</button>
                       <button onClick={() => setActiveTab('translations')} className={`text-left px-4 py-2 rounded ${activeTab === 'translations' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Translations</button>
                       <button onClick={() => setActiveTab('portfolio')} className={`text-left px-4 py-2 rounded ${activeTab === 'portfolio' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Portfolio</button>
                       <button onClick={() => setActiveTab('press')} className={`text-left px-4 py-2 rounded ${activeTab === 'press' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Press & Media</button>
                       <button onClick={() => setActiveTab('contact')} className={`text-left px-4 py-2 rounded ${activeTab === 'contact' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Contact Info</button>
-                      <button onClick={() => setActiveTab('volunteerEvents')} className={`text-left px-4 py-2 rounded ${activeTab === 'volunteerEvents' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Forms & Events</button>
+                      <button onClick={() => setActiveTab('forms')} className={`text-left px-4 py-2 rounded ${activeTab === 'forms' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Forms & Events</button>
                       <button onClick={() => setActiveTab('applications')} className={`text-left px-4 py-2 rounded ${activeTab === 'applications' ? 'bg-[#fe0000] text-white' : 'hover:bg-[var(--color-surface)]'}`}>Applications (CRM)</button>
                     </>
                   )}
@@ -452,6 +338,48 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                           <Moon size={32} />
                           <span className="font-mono">Dark Mode</span>
                         </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'capabilities' && (
+                    <div className="space-y-6">
+                      <div className="flex justify-between items-center mb-6">
+                        <div className="flex gap-2">
+                          {['en', 'ru', 'az'].map(l => (
+                            <button key={l} onClick={() => setSelectedLang(l)} className={`px-4 py-1 rounded font-mono uppercase ${selectedLang === l ? 'bg-[#fe0000] text-white' : 'bg-[var(--color-surface)]'}`}>{l}</button>
+                          ))}
+                        </div>
+                        <button 
+                          onClick={() => handleSaveSection('translations', translations)}
+                          className="bg-[#fe0000] text-white px-4 py-1.5 rounded text-sm hover:bg-red-700 transition-colors flex items-center gap-2"
+                        >
+                          <Save size={16} /> Save Capabilities
+                        </button>
+                      </div>
+                      <div className="space-y-8">
+                        {['fashion', 'event', 'graphic', 'web'].map(cap => (
+                          <div key={cap} className="border border-[var(--color-border)] p-4 rounded-xl space-y-4">
+                            <h4 className="font-bold uppercase text-lg">{cap}</h4>
+                            <div className="flex flex-col gap-1">
+                              <label className="text-xs font-mono text-[var(--color-muted)]">Title</label>
+                              <input 
+                                type="text"
+                                value={translations[selectedLang]?.[`s_${cap}`] || ''}
+                                onChange={(e) => updateTranslations(selectedLang, `s_${cap}`, e.target.value)}
+                                className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <label className="text-xs font-mono text-[var(--color-muted)]">Description</label>
+                              <textarea 
+                                value={translations[selectedLang]?.[`s_${cap}_p`] || ''}
+                                onChange={(e) => updateTranslations(selectedLang, `s_${cap}_p`, e.target.value)}
+                                className="w-full bg-transparent border border-[var(--color-border)] rounded p-2 text-sm min-h-[80px]"
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -655,210 +583,85 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                     </div>
                   )}
 
-                  {activeTab === 'volunteerEvents' && (
+                  {activeTab === 'forms' && (
                     <div className="space-y-8">
 
 
-                      {/* General Form Configuration */}
-                      <div className="border border-[var(--color-border)] rounded-lg p-6 bg-[var(--color-surface)]">
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-bold">General Form Configuration</h3>
-                          <p className="text-xs text-[var(--color-muted)] font-mono">
-                            Configure the main title and description for the volunteer modal.
-                          </p>
-                        </div>
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Title</label>
-                            <input
-                              type="text"
-                              value={volunteerFormConfig.title}
-                              onChange={(e) => updateVolunteerFormConfig({ ...volunteerFormConfig, title: e.target.value })}
-                              className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm"
-                              placeholder="e.g. Volunteer Application Form"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Description</label>
-                            <textarea
-                              value={volunteerFormConfig.description}
-                              onChange={(e) => updateVolunteerFormConfig({ ...volunteerFormConfig, description: e.target.value })}
-                              className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm min-h-[100px]"
-                              placeholder="e.g. Please fill out this form to apply..."
-                            />
-                          </div>
-                          <button
-                            onClick={handleSaveFormConfig}
-                            className="w-full py-3 bg-[#fe0000] text-white font-mono text-xs uppercase tracking-widest rounded hover:bg-red-700 transition-colors mt-4 flex items-center justify-center gap-2"
-                          >
-                            <Save size={16} /> Save General Config
-                          </button>
-                        </div>
-                      </div>
+                      {/* Forms & Events List */}
+                      {['volunteer', 'vacancy', 'internship'].map((category) => {
+                        const config = category === 'volunteer' ? volunteerFormConfig : category === 'vacancy' ? vacanciesFormConfig : internshipsFormConfig;
+                        const updateConfig = category === 'volunteer' ? updateVolunteerFormConfig : category === 'vacancy' ? updateVacanciesFormConfig : updateInternshipsFormConfig;
+                        const saveConfig = category === 'volunteer' ? handleSaveFormConfig : category === 'vacancy' ? handleSaveVacanciesFormConfig : handleSaveInternshipsFormConfig;
 
-                      {/* Events List */}
-                      <div>
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-bold">Volunteer Events</h3>
-                          <button 
-                            onClick={handleAddVolunteerEvent}
-                            className="flex items-center gap-2 text-xs bg-[#fe0000] text-white px-3 py-1.5 rounded hover:bg-red-700 transition-colors"
-                          >
-                            <Plus size={14} /> Add Event
-                          </button>
-                        </div>
-
-                        <div className="space-y-4">
-                          {volunteerEvents.map((event) => (
-                            <EventEditor
-                              key={event.id}
-                              event={event}
-                              onUpdate={handleLocalUpdate}
-                              onSave={handleSaveVolunteerEvent}
-                              onDelete={handleDeleteVolunteerEvent}
-                            />
-                          ))}
-                          {volunteerEvents.length === 0 && (
-                            <div className="text-center py-12 text-[var(--color-muted)] font-mono text-sm">
-                              No volunteer events created yet.
+                        return (
+                          <div key={category} className="mt-8 space-y-8">
+                            <div className="border border-[var(--color-border)] rounded-lg p-6 bg-[var(--color-surface)]">
+                              <div className="flex justify-between items-center mb-4">
+                                <h3 className="text-lg font-bold capitalize">{category === 'vacancy' ? 'Vacancies' : category + 's'} Form Configuration</h3>
+                                <p className="text-xs text-[var(--color-muted)] font-mono">
+                                  Configure the main title and description for the {category} modal.
+                                </p>
+                              </div>
+                              <div className="space-y-4">
+                                <div>
+                                  <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Title</label>
+                                  <input
+                                    type="text"
+                                    value={config.title}
+                                    onChange={(e) => updateConfig({ ...config, title: e.target.value })}
+                                    className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm"
+                                    placeholder={`e.g. ${category} Application`}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Description</label>
+                                  <textarea
+                                    value={config.description}
+                                    onChange={(e) => updateConfig({ ...config, description: e.target.value })}
+                                    className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm min-h-[100px]"
+                                    placeholder="e.g. Please fill out this form to apply..."
+                                  />
+                                </div>
+                                <button
+                                  onClick={saveConfig}
+                                  className="w-full py-3 bg-[#fe0000] text-white font-mono text-xs uppercase tracking-widest rounded hover:bg-red-700 transition-colors mt-4 flex items-center justify-center gap-2"
+                                >
+                                  <Save size={16} /> Save {category} Config
+                                </button>
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      </div>
 
-                      {/* Vacancies Configuration */}
-                      <div className="border border-[var(--color-border)] rounded-lg p-6 bg-[var(--color-surface)] mt-8">
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-bold">Vacancies Form Configuration</h3>
-                          <p className="text-xs text-[var(--color-muted)] font-mono">
-                            Configure the main title and description for the vacancies modal.
-                          </p>
-                        </div>
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Title</label>
-                            <input
-                              type="text"
-                              value={vacanciesFormConfig.title}
-                              onChange={(e) => updateVacanciesFormConfig({ ...vacanciesFormConfig, title: e.target.value })}
-                              className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm"
-                              placeholder="e.g. Vacancies"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Description</label>
-                            <textarea
-                              value={vacanciesFormConfig.description}
-                              onChange={(e) => updateVacanciesFormConfig({ ...vacanciesFormConfig, description: e.target.value })}
-                              className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm min-h-[100px]"
-                              placeholder="e.g. Please fill out this form to apply..."
-                            />
-                          </div>
-                          <button
-                            onClick={handleSaveVacanciesFormConfig}
-                            className="w-full py-3 bg-[#fe0000] text-white font-mono text-xs uppercase tracking-widest rounded hover:bg-red-700 transition-colors mt-4 flex items-center justify-center gap-2"
-                          >
-                            <Save size={16} /> Save Vacancies Config
-                          </button>
-                        </div>
-                      </div>
+                            <div>
+                              <div className="flex justify-between items-center mb-4">
+                                <h3 className="text-lg font-bold capitalize">{category === 'vacancy' ? 'Vacancies' : category + 's'}</h3>
+                                <button 
+                                  onClick={() => handleAddFormSchema(category as any)}
+                                  className="flex items-center gap-2 text-xs bg-[#fe0000] text-white px-3 py-1.5 rounded hover:bg-red-700 transition-colors"
+                                >
+                                  <Plus size={14} /> Add {category}
+                                </button>
+                              </div>
 
-                      {/* Vacancies List */}
-                      <div>
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-bold">Vacancies</h3>
-                          <button 
-                            onClick={handleAddVacancy}
-                            className="flex items-center gap-2 text-xs bg-[#fe0000] text-white px-3 py-1.5 rounded hover:bg-red-700 transition-colors"
-                          >
-                            <Plus size={14} /> Add Vacancy
-                          </button>
-                        </div>
-
-                        <div className="space-y-4">
-                          {vacancies.map((event) => (
-                            <EventEditor
-                              key={event.id}
-                              event={event}
-                              onUpdate={handleLocalUpdateVacancy}
-                              onSave={handleSaveVacancy}
-                              onDelete={handleDeleteVacancy}
-                            />
-                          ))}
-                          {vacancies.length === 0 && (
-                            <div className="text-center py-12 text-[var(--color-muted)] font-mono text-sm">
-                              No vacancies created yet.
+                              <div className="space-y-4">
+                                {formSchemas.filter(s => s.category === category).map((schema) => (
+                                  <EventEditor
+                                    key={schema.id}
+                                    event={schema}
+                                    onUpdate={handleLocalUpdateFormSchema}
+                                    onSave={handleSaveFormSchema}
+                                    onDelete={handleDeleteFormSchema}
+                                  />
+                                ))}
+                                {formSchemas.filter(s => s.category === category).length === 0 && (
+                                  <div className="text-center py-12 text-[var(--color-muted)] font-mono text-sm">
+                                    No {category} forms created yet.
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Internships Configuration */}
-                      <div className="border border-[var(--color-border)] rounded-lg p-6 bg-[var(--color-surface)] mt-8">
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-bold">Internships Form Configuration</h3>
-                          <p className="text-xs text-[var(--color-muted)] font-mono">
-                            Configure the main title and description for the internships modal.
-                          </p>
-                        </div>
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Title</label>
-                            <input
-                              type="text"
-                              value={internshipsFormConfig.title}
-                              onChange={(e) => updateInternshipsFormConfig({ ...internshipsFormConfig, title: e.target.value })}
-                              className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm"
-                              placeholder="e.g. Internships"
-                            />
                           </div>
-                          <div>
-                            <label className="block text-xs font-mono text-[var(--color-muted)] mb-1 uppercase tracking-wider">Form Description</label>
-                            <textarea
-                              value={internshipsFormConfig.description}
-                              onChange={(e) => updateInternshipsFormConfig({ ...internshipsFormConfig, description: e.target.value })}
-                              className="w-full bg-transparent border border-[var(--color-border)] rounded px-3 py-2 font-mono text-sm min-h-[100px]"
-                              placeholder="e.g. Please fill out this form to apply..."
-                            />
-                          </div>
-                          <button
-                            onClick={handleSaveInternshipsFormConfig}
-                            className="w-full py-3 bg-[#fe0000] text-white font-mono text-xs uppercase tracking-widest rounded hover:bg-red-700 transition-colors mt-4 flex items-center justify-center gap-2"
-                          >
-                            <Save size={16} /> Save Internships Config
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Internships List */}
-                      <div>
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-bold">Internships</h3>
-                          <button 
-                            onClick={handleAddInternship}
-                            className="flex items-center gap-2 text-xs bg-[#fe0000] text-white px-3 py-1.5 rounded hover:bg-red-700 transition-colors"
-                          >
-                            <Plus size={14} /> Add Internship
-                          </button>
-                        </div>
-
-                        <div className="space-y-4">
-                          {internships.map((event) => (
-                            <EventEditor
-                              key={event.id}
-                              event={event}
-                              onUpdate={handleLocalUpdateInternship}
-                              onSave={handleSaveInternship}
-                              onDelete={handleDeleteInternship}
-                            />
-                          ))}
-                          {internships.length === 0 && (
-                            <div className="text-center py-12 text-[var(--color-muted)] font-mono text-sm">
-                              No internships created yet.
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                        );
+                      })}
                     </div>
                   )}
 
